@@ -49,7 +49,7 @@ external_components:
       type: git
       url: https://github.com/oxynatOr/esphome-kp18058
       ref: v0.1.1            # pin a release tag
-    components: [kp18058]   # add rgbw_ct_table if you use it
+    components: [kp18058, rgbw_ct_table]   # list every component you use
 ```
 
 For a local checkout use `type: local` with `path: components`.
