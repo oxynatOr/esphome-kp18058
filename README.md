@@ -48,7 +48,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/oxynatOr/esphome-kp18058
-      ref: v0.1.0            # pin a release tag
+      ref: v0.1.1            # pin a release tag
     components: [kp18058]   # add rgbw_ct_table if you use it
 ```
 
