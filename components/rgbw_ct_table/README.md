@@ -48,4 +48,4 @@ light:
 - With an 8-bit or 10-bit driver and a strong gamma, the lowest brightness steps round to zero. The stock firmware this was written for uses
   a linear brightness, so `gamma_correct: 1.0` is the matching setting.
 - Not implemented on purpose: an RGB colour on top of a colour temperature (ESPHome mode `RGB_COLOR_TEMPERATURE`).
-- Verified: the configuration validates and compiles with ESPHome 2026.10.0-dev for an ESP32-C3. The behaviour on a real lamp is not verified yet.
+- Verified: the configuration validates and compiles with ESPHome 2026.11.1 for an ESP32-C3. The behaviour on a real lamp is not verified yet.

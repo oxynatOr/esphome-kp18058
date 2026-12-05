@@ -30,9 +30,11 @@ of the lamp's stock firmware). It works with any `FloatOutput`s.
 > **Status:** early release. The protocol was cross-checked against the
 > OpenBeken driver, the [ESPHome PR #7685](https://github.com/esphome/esphome/pull/7685)
 > and the [Espressif lightbulb_driver](https://github.com/espressif/esp-iot-solution/blob/master/components/led/lightbulb_driver/drivers/kp18058/kp18058.c).
-> The configuration validates with ESPHome 2026.10.0-dev and the component ran
-> with ESPHome 2026.9.1 on an ESP32-C3 (Shelly Multicolor Bulb E27 Gen3), but
-> it has **not yet been verified against a powered chip**. Reports welcome.
+> The configuration validates and compiles with ESPHome 2026.11.1 (ESP32-C3),
+> the bus logic is covered by a host test with a simulated chip (see
+> [Development](#development)), and the component ran with ESPHome 2026.9.1 on
+> an ESP32-C3 (Shelly Multicolor Bulb E27 Gen3), but it has **not yet been
+> verified against a powered chip**. Reports welcome.
 
 > **Safety:** the KP18058 sits on the mains side of a bulb, which is not
 > isolated. Never connect a bulb to the mains while it is wired to a programmer
@@ -92,11 +94,16 @@ kp18058:
   - id: driver1
     data_pin: P8
     clock_pin: P7
-    rgb_current: 22.5
+    rgb_current: 22.5   # set what YOUR LEDs are rated for
     cw_current: 75
     rgb_dimming: chop
     chop_frequency: 500hz
 ```
+
+> **Set the currents yourself.** `rgb_current` and `cw_current` are the real
+> LED currents. The defaults are deliberately low (9 mA / 10 mA) so that an
+> unconfigured bulb cannot be overdriven; look up the rating of the LEDs in
+> your lamp (or the stock firmware) and set the values explicitly.
 
 ### Configuration variables
 
@@ -104,10 +111,10 @@ kp18058:
   outputs of more than one chip.
 - **data_pin** (***Required***): The DAT pin ([Pin Schema](https://esphome.io/guides/configuration-types/#pin-schema)).
 - **clock_pin** (***Required***): The CLK pin.
-- **rgb_current** (*Optional*, default `22.5`): Maximum current of OUT1–3 in
-  mA. `1.5` to `48`, in steps of `1.5`.
-- **cw_current** (*Optional*, default `75`): Maximum current of OUT4–5 in mA.
-  `0` to `77.5`, in steps of `2.5`.
+- **rgb_current** (*Optional*, default `9`): Maximum current of OUT1–3 in
+  mA. `1.5` to `48`, in steps of `1.5`. Set it to the rating of your LEDs.
+- **cw_current** (*Optional*, default `10`): Maximum current of OUT4–5 in mA.
+  `0` to `77.5`, in steps of `2.5`. Set it to the rating of your LEDs.
 - **rgb_dimming** (*Optional*, default `chop`): Dimming method of OUT1–3.
   `analog` changes the current amplitude, `chop` changes the duty cycle.
 - **chop_frequency** (*Optional*, default `500hz`): Chop frequency for
@@ -115,6 +122,9 @@ kp18058:
 - **ignore_ack** (*Optional*, default `false`): Do not treat a missing ACK as an
   error. Only meant for debugging, e.g. to check whether the chip reacts even
   though it does not acknowledge.
+- **refresh_interval** (*Optional*, [Time](https://esphome.io/guides/configuration-types/#config-time),
+  default `0s` = off): Send the current state again at this interval, even if
+  nothing changed. Corrects a frame the chip missed or a glitch on the bus.
 
 The component is `MULTI_CONF`: add one list entry per chip.
 
@@ -152,7 +162,8 @@ are zero the chip is put into standby.
 Examples
 --------
 
-Ready-to-use YAML in [`examples/`](examples/):
+Example snippets in [`examples/`](examples/) (add your own `esphome:`, board,
+`logger:` and Wi-Fi sections):
 
 - [`kp18058-rgbcw.yaml`](examples/kp18058-rgbcw.yaml) — Tuya RGBCW bulb with one chip and the `rgbww` light.
 - [`rgbw-ct-table.yaml`](examples/rgbw-ct-table.yaml) — Shelly Multicolor Bulb E27 Gen3: KP18068, OUT4 + OUT5 driven
@@ -216,9 +227,30 @@ Notes & troubleshooting
 - **Colors are swapped:** adjust `channel:` — the OUT order is not the same on
   every bulb.
 - **Two outputs on one channel:** validation fails with
-  `Channel N of '<id>' is used by more than one output`. Give each output its
+  `Channel N of kp18058 '<id>' is used by more than one output` (without an
+  `id` on the hub, `<id>` is a generated name; give the hub an `id`). Give each output its
   own channel, or drive two channels from one template output as in
   [`rgbw-ct-table.yaml`](examples/rgbw-ct-table.yaml).
+
+
+Development
+-----------
+
+`docker\check.ps1` (or `docker/check.sh`) needs only Docker. The checkout is
+mounted read-only, the ESPHome toolchains are kept in the named volume
+`esphome-cache`, so repeated runs are fast. It
+
+1. builds and runs [`tests/host/test.cpp`](tests/host/test.cpp): the real
+   `kp18058.cpp` against a simulated chip on the bit-banged bus (frame content
+   vs. the Espressif reference, parity, ACK/NACK, retry, back-off, stuck bus,
+   standby, refresh),
+2. runs `esphome config` on [`tests/esphome/`](tests/esphome/) (`ok_*` must
+   validate, `fail_*` must fail with the message in their `# expect:` line),
+3. compiles the full example and a hub without outputs (skip with
+   `-SkipCompile` / `SKIP_COMPILE=1`).
+
+The simulated chip answers 1 µs after the falling edge of the 8th clock; real
+timing with a powered chip is not covered.
 
 
 Credits
