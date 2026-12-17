@@ -36,6 +36,14 @@ CHOP_FREQUENCY = {
 }
 
 
+def _refresh_interval(value):
+    """0s turns the refresh off; very short intervals would send a frame in (almost) every loop."""
+    value = cv.positive_time_period_milliseconds(value)
+    if 0 < value.total_milliseconds < 100:
+        raise cv.Invalid("refresh_interval must be 0s (off) or at least 100ms")
+    return value
+
+
 def _current(step, offset, lo, hi):
     """Validate a mA value and convert it to the 5-bit register value."""
 
@@ -65,7 +73,7 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_CW_CURRENT, default=10.0): cw_current,
         cv.Optional(CONF_RGB_DIMMING, default="chop"): cv.enum(RGB_DIMMING, lower=True),
         cv.Optional(CONF_IGNORE_ACK, default=False): cv.boolean,
-        cv.Optional(CONF_REFRESH_INTERVAL, default="0s"): cv.positive_time_period_milliseconds,
+        cv.Optional(CONF_REFRESH_INTERVAL, default="0s"): _refresh_interval,
         cv.Optional(CONF_CHOP_FREQUENCY, default="500hz"): cv.enum(
             CHOP_FREQUENCY, lower=True
         ),

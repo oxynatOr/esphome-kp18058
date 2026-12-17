@@ -3,7 +3,7 @@
 #include <cmath>
 #include <functional>
 namespace esphome {
-namespace setup_priority { constexpr float IO = 400.0f; }
+namespace setup_priority { constexpr float IO = 900.0f; constexpr float HARDWARE = 800.0f; constexpr float DATA = 600.0f; }
 template<typename T> T clamp(T v, T lo, T hi) { return v < lo ? lo : (v > hi ? hi : v); }
 class Component {
  public:

@@ -10,7 +10,7 @@ external_components:
       type: local
       path: /work/components
 kp18058:
-  - {id: a, data_pin: GPIO4, clock_pin: GPIO5}
+  - {id: a, data_pin: GPIO4, clock_pin: GPIO5, refresh_interval: 100ms}
   - {id: b, data_pin: GPIO6, clock_pin: GPIO7}
 output:
   - {platform: kp18058, id: o1, kp18058_id: a, channel: 1}

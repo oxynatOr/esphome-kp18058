@@ -12,7 +12,8 @@ ESPHome external components for the **KP18058 / KP18068** 5-channel LED driver, 
 - On a missing ACK the **whole frame** is resent (up to 3 times), then retried every 2 s with a warning status. Earlier code repeated single bytes, which could shift all following registers.
 - Validation fails when two outputs use the same channel of one chip
 - `ignore_ack` option for debugging
-- `refresh_interval` option (default off): send the current state again periodically
+- `refresh_interval` option (default off, at least 100 ms): send the current state again periodically
+- No short blackout after a reboot: the first frame is sent after the light has restored its state
 - SDA is released right at the falling edge of the 8th clock, so the master never drives it against the chip's ACK
 - Standby frame keeps the configured currents and chop frequency (like the Espressif `lightbulb_driver`)
 - A hub without any output now compiles (`output` is loaded automatically)

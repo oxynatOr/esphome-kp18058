@@ -30,7 +30,7 @@ of the lamp's stock firmware). It works with any `FloatOutput`s.
 > **Status:** early release. The protocol was cross-checked against the
 > OpenBeken driver, the [ESPHome PR #7685](https://github.com/esphome/esphome/pull/7685)
 > and the [Espressif lightbulb_driver](https://github.com/espressif/esp-iot-solution/blob/master/components/led/lightbulb_driver/drivers/kp18058/kp18058.c).
-> The configuration validates and compiles with ESPHome 2026.11.1 (ESP32-C3),
+> The configuration validates and compiles with ESPHome 2026.12.0 (ESP32-C3),
 > the bus logic is covered by a host test with a simulated chip (see
 > [Development](#development)), and the component ran with ESPHome 2026.9.1 on
 > an ESP32-C3 (Shelly Multicolor Bulb E27 Gen3), but it has **not yet been
@@ -123,7 +123,7 @@ kp18058:
   error. Only meant for debugging, e.g. to check whether the chip reacts even
   though it does not acknowledge.
 - **refresh_interval** (*Optional*, [Time](https://esphome.io/guides/configuration-types/#config-time),
-  default `0s` = off): Send the current state again at this interval, even if
+  default `0s` = off, otherwise at least `100ms`): Send the current state again at this interval, even if
   nothing changed. Corrects a frame the chip missed or a glitch on the bus.
 
 The component is `MULTI_CONF`: add one list entry per chip.

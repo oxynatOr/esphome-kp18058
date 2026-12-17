@@ -218,6 +218,15 @@ int main() {
     r2.comp.loop();
     CHECK(sim.xfers.size() == 2 && sim.xfers[0] == sim.xfers[1], "same frame sent again");
   }
+  printf("== 9. loop order: after the lights, so the first frame has the restored state\n");
+  {
+    sim = Sim(); Rig r;
+    CHECK(r.comp.get_setup_priority() < setup_priority::HARDWARE - 1.0f, "priority %.0f", r.comp.get_setup_priority());
+    r.comp.setup(); sim.xfers.clear();
+    r.comp.set_channel_value(0, 700);   // the light writes before the driver's first loop
+    r.comp.loop();
+    CHECK(sim.xfers.size() == 1 && ((sim.xfers[0][0] >> 5) & 3) == 3, "first frame is not a standby frame");
+  }
   printf("\n%s (%d failed checks)\n", fails ? "FAILED" : "ALL OK", fails);
   return fails ? 1 : 0;
 }

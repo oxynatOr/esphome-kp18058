@@ -1,7 +1,7 @@
 # Host test + ESPHome config/compile checks in Docker. The checkout is mounted read-only,
 # the toolchains live in the named volume $CacheVolume, so the second run is fast.
 # Usage: docker\check.ps1 [-SkipCompile]
-param([switch]$SkipCompile, [string]$EsphomeImage = 'ghcr.io/esphome/esphome:2026.11.1', [string]$CacheVolume = 'esphome-cache')
+param([switch]$SkipCompile, [string]$EsphomeImage = 'ghcr.io/esphome/esphome:2026.12.0', [string]$CacheVolume = 'esphome-cache')
 $ErrorActionPreference = 'Stop'
 docker info *> $null
 if ($LASTEXITCODE -ne 0) { Write-Error 'Docker is not running. Start Docker Desktop and run this again.'; exit 1 }

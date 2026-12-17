@@ -41,7 +41,9 @@ class KP18058Component : public Component {
   void setup() override;
   void loop() override;
   void dump_config() override;
-  float get_setup_priority() const override { return setup_priority::IO; }
+  /// After the lights (HARDWARE - 1): the main loop runs in setup priority order, so the first frame after a
+  /// reboot already carries the restored light state instead of a short standby frame before it.
+  float get_setup_priority() const override { return setup_priority::DATA; }
 
   void set_pins(GPIOPin *data, GPIOPin *clock) {
     this->data_pin_ = data;
