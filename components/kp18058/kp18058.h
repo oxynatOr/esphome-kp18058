@@ -65,6 +65,7 @@ class KP18058Component : public Component {
   void clock_(bool level);
   void data_out_(bool level);
   bool data_in_();
+  bool data_released_();
   bool bus_reset_();
   void bus_start_();
   void bus_stop_();

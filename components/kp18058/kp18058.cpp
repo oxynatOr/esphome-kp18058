@@ -137,6 +137,11 @@ bool KP18058Component::send_frame_() {
     if (!ok)
       ESP_LOGW(TAG, "No ACK for byte %u (0x%02X)", i, f[i]);
   }
+  // A line that is stuck low looks like an ACK on every byte. The chip must release SDA after the last ACK.
+  if (ok && !this->data_released_()) {
+    ESP_LOGW(TAG, "SDA stays low after the last ACK (stuck low?)");
+    ok = false;
+  }
   this->bus_stop_();
   return ok;
 }
@@ -161,6 +166,16 @@ bool KP18058Component::data_in_() {
     this->data_is_input_ = true;
   }
   return this->data_pin_->digital_read();
+}
+
+bool KP18058Component::data_released_() {
+  // Called with SCL low and SDA still an input after the ACK, so waiting here cannot create a start or stop condition.
+  for (uint8_t i = 0; i < 10; i++) {
+    if (this->data_in_())
+      return true;
+    delayMicroseconds(HALF_BIT_US);  // the pull-up may need a moment
+  }
+  return this->data_in_();
 }
 
 bool KP18058Component::bus_reset_() {

@@ -26,6 +26,7 @@ struct Sim {
   std::function<bool(int xfer, int byte)> ack = [](int, int) { return true; };
   int stuck_pulses_needed = 0;  // slave holds SDA low until this many idle clock pulses
   bool stuck = false;
+  bool shorted = false;  // SDA is shorted to GND, whatever master and chip do
   int ack_contention_events = 0;
   bool pending = false, pending_ack = false;  // the chip answers 1 us after the falling edge of the 8th clock
   uint64_t pending_at = 0;
@@ -34,6 +35,7 @@ struct Sim {
   }
 
   bool sda() {
+    if (shorted) return false;
     bool master = dat_out ? dat_latch : true;  // input+pullup -> high
     if (slave_low) { if (dat_out && dat_latch) contention++; return false; }
     return master;
@@ -226,6 +228,18 @@ int main() {
     r.comp.set_channel_value(0, 700);   // the light writes before the driver's first loop
     r.comp.loop();
     CHECK(sim.xfers.size() == 1 && ((sim.xfers[0][0] >> 5) & 3) == 3, "first frame is not a standby frame");
+  }
+  printf("== 10. SDA shorted to GND after setup: not taken for an ACK, recovers afterwards\n");
+  {
+    sim = Sim(); Rig r; r.comp.setup(); sim.xfers.clear();
+    sim.shorted = true;
+    r.comp.set_channel_value(0, 500); r.comp.loop();
+    CHECK(r.comp.warning, "warning set");
+    esphome::g_now_us += 2100000; r.comp.loop();
+    CHECK(r.comp.warning && sim.xfers.empty(), "still failing while shorted");
+    sim.shorted = false; sim.update();
+    esphome::g_now_us += 2100000; r.comp.loop();
+    CHECK(!r.comp.warning && !sim.xfers.empty() && sim.xfers.back().size() == 14, "recovers once the short is gone");
   }
   printf("\n%s (%d failed checks)\n", fails ? "FAILED" : "ALL OK", fails);
   return fails ? 1 : 0;

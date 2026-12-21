@@ -1,0 +1,24 @@
+# expect: [pcf8574] is an invalid option for [data_pin]
+esphome:
+  name: t
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+logger:
+external_components:
+  - source:
+      type: local
+      path: /work/components
+i2c:
+  sda: GPIO4
+  scl: GPIO5
+pcf8574:
+  id: expander
+kp18058:
+  data_pin:
+    pcf8574: expander
+    number: 0
+    mode:
+      output: true
+  clock_pin: GPIO6

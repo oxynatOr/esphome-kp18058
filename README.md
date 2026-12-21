@@ -32,9 +32,9 @@ of the lamp's stock firmware). It works with any `FloatOutput`s.
 > and the [Espressif lightbulb_driver](https://github.com/espressif/esp-iot-solution/blob/master/components/led/lightbulb_driver/drivers/kp18058/kp18058.c).
 > The configuration validates and compiles with ESPHome 2026.12.0 (ESP32-C3),
 > the bus logic is covered by a host test with a simulated chip (see
-> [Development](#development)), and the component ran with ESPHome 2026.9.1 on
-> an ESP32-C3 (Shelly Multicolor Bulb E27 Gen3), but it has **not yet been
-> verified against a powered chip**. Reports welcome.
+> [Development](#development)). An earlier build drove the light of a real
+> Shelly Multicolor Bulb E27 Gen3 (KP18068) in October 2026; the **current
+> version has not been run on a powered chip yet**. Reports welcome.
 
 > **Safety:** the KP18058 sits on the mains side of a bulb, which is not
 > isolated. Never connect a bulb to the mains while it is wired to a programmer
@@ -50,7 +50,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/oxynatOr/esphome-kp18058
-      ref: v0.1.1            # pin a release tag
+      ref: v0.2.0            # pin a release tag
     components: [kp18058, rgbw_ct_table]   # list every component you use
 ```
 
@@ -79,11 +79,12 @@ Tested devices
 
 | Manufacturer | Device | Chip | Status |
 | ---          | ---    | ---  | --- |
-| Shelly       | Multicolor Bulb E27 Gen3 (ESP32-C3) | KP18068 | Pins, currents, channel order and colour temperature table taken from the stock firmware 2.0.1; config validates, runs on the ESP32-C3. Light output with a powered chip **not verified yet**. |
+| Shelly       | Multicolor Bulb E27 Gen3 (ESP32-C3) | KP18068 | Pins, currents, channel order and colour temperature table taken from the stock firmware 2.0.1; light and channel order confirmed on a real bulb with an earlier build (October 2026). Current version **not re-tested**; colour accuracy, lowest dimming steps and LED currents not measured. |
 | Tuya (various) | RGBCW bulbs with CB2L / BK7231N | KP18058 | not tested yet |
 
 The KP18068 is treated as protocol-compatible with the KP18058 by the
-community; this is not verified with a powered chip yet.
+community. The Shelly bulb (KP18068) responds to this protocol; a KP18058 has
+not been tested yet.
 
 
 Component / Hub
@@ -94,8 +95,8 @@ kp18058:
   - id: driver1
     data_pin: P8
     clock_pin: P7
-    rgb_current: 22.5   # set what YOUR LEDs are rated for
-    cw_current: 75
+    rgb_current: 9      # mA, low on purpose: set what YOUR LEDs are rated for
+    cw_current: 10
     rgb_dimming: chop
     chop_frequency: 500hz
 ```
@@ -110,7 +111,8 @@ kp18058:
 - **id** (*Optional*): The id of this chip. Required when referenced from
   outputs of more than one chip.
 - **data_pin** (***Required***): The DAT pin ([Pin Schema](https://esphome.io/guides/configuration-types/#pin-schema)).
-- **clock_pin** (***Required***): The CLK pin.
+- **clock_pin** (***Required***): The CLK pin. Both pins must be GPIOs of the
+  microcontroller itself, not of an I/O expander.
 - **rgb_current** (*Optional*, default `9`): Maximum current of OUT1–3 in
   mA. `1.5` to `48`, in steps of `1.5`. Set it to the rating of your LEDs.
 - **cw_current** (*Optional*, default `10`): Maximum current of OUT4–5 in mA.
@@ -216,6 +218,8 @@ Notes & troubleshooting
 
 - **Log shows `Bus reset failed`:** DAT is stuck low. Check wiring and that no
   other component drives the pins.
+- **Log shows `SDA stays low after the last ACK`:** DAT got stuck low while
+  running. The frame counts as failed and is retried like a missing ACK.
 - **Log shows `No ACK for byte …`:** the chip does not answer. The whole frame
   is sent again up to 3 times, after that the component retries every 2 s and
   sets a warning status. Check the pins and swap DAT/CLK.

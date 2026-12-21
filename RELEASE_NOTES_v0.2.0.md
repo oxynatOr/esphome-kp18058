@@ -1,6 +1,8 @@
-## KP18058 / KP18068 – v0.1.1 (pre-release)
+## KP18058 / KP18068 – v0.2.0 (pre-release)
 
 ESPHome external components for the **KP18058 / KP18068** 5-channel LED driver, found in Tuya RGBCW bulbs and in the Shelly Multicolor Bulb E27 Gen3.
+
+> **Changed defaults:** `rgb_current` 22.5 → 9 mA and `cw_current` 75 → 10 mA. The tags v0.1.0 and v0.1.1 still have the old, high defaults. If you relied on them, set the currents of your LEDs explicitly.
 
 ### kp18058 – LED driver
 - Bit-banged 2-wire bus on any two GPIOs, one hub entry per chip (multi-chip)
@@ -17,7 +19,9 @@ ESPHome external components for the **KP18058 / KP18068** 5-channel LED driver, 
 - SDA is released right at the falling edge of the 8th clock, so the master never drives it against the chip's ACK
 - Standby frame keeps the configured currents and chop frequency (like the Espressif `lightbulb_driver`)
 - A hub without any output now compiles (`output` is loaded automatically)
-- **Changed defaults:** `rgb_current` 22.5 → 9 mA and `cw_current` 75 → 10 mA, so an unconfigured bulb cannot be overdriven. Set the currents of your LEDs explicitly.
+- Low default currents (9 mA / 10 mA), so an unconfigured bulb is not overdriven; the examples use them too
+- A data line stuck low is no longer taken for an ACK: the frame counts as failed, sets a warning and is retried
+- `data_pin` and `clock_pin` only accept GPIOs of the microcontroller, not of an I/O expander
 - Host test with a simulated chip and `docker/check.ps1` / `check.sh` (config, compile and bus tests with a cached toolchain)
 
 ### rgbw_ct_table – new light platform
@@ -31,8 +35,9 @@ ESPHome external components for the **KP18058 / KP18068** 5-channel LED driver, 
 - Tuya RGBCW bulbs with CB2L / BK7231N (KP18058): see [`examples/kp18058-rgbcw.yaml`](examples/kp18058-rgbcw.yaml)
 
 ### Known limitations
-- Light output with a powered chip is **not verified yet**
-- KP18068 compatibility with the KP18058 protocol is assumed, not verified
+- This version has **not been run on a powered chip yet**. An earlier build drove a real Shelly Multicolor Bulb E27 Gen3 (KP18068) in October 2026
+- Colour accuracy, the lowest dimming steps and the LED currents are not measured
+- The KP18058 itself (Tuya bulbs) is not tested
 
 ### Safety
 The driver sits on the mains side of a bulb, which is not isolated. Never connect a bulb to the mains while it is wired to a programmer or an ESP.
@@ -43,7 +48,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/oxynatOr/esphome-kp18058
-      ref: v0.1.1
+      ref: v0.2.0
     components: [kp18058, rgbw_ct_table]
 ```
 

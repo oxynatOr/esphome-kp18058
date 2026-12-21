@@ -4,7 +4,16 @@
 set -u
 rm -rf /work && mkdir -p /work && cp -r /src/components /src/tests/esphome/*.yaml /work/
 cd /work
-export ESPHOME_DATA_DIR=/cache/data
+# Own folder: the volume may be shared with other projects, and "t" is a common test name.
+export ESPHOME_DATA_DIR=/cache/kp18058-checks
+# The image's entrypoint normally sets these, but it is bypassed here. Without them the toolchains
+# would be downloaded into the container and lost after every run.
+mkdir -p /cache/platformio
+export ESPHOME_ESP_IDF_PREFIX=/cache/idf
+export PLATFORMIO_PLATFORMS_DIR=/cache/platformio/platforms
+export PLATFORMIO_PACKAGES_DIR=/cache/platformio/packages
+export PLATFORMIO_CACHE_DIR=/cache/platformio/cache
+export ESPHOME_PLATFORMIO_CCACHE_DIR=/cache/platformio-ccache
 status=0
 for f in ok_*.yaml; do
   if esphome config "$f" >/tmp/out.log 2>&1; then echo "PASS config $f"; else echo "FAIL config $f (should validate)"; tail -15 /tmp/out.log; status=1; fi

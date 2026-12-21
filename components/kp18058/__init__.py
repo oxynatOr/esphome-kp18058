@@ -66,8 +66,9 @@ cw_current = _current(2.5, 0.0, 0.0, 77.5)
 CONFIG_SCHEMA = cv.Schema(
     {
         cv.GenerateID(): cv.declare_id(KP18058Component),
-        cv.Required(CONF_DATA_PIN): pins.gpio_output_pin_schema,
-        cv.Required(CONF_CLOCK_PIN): pins.gpio_output_pin_schema,
+        # Internal pins only: an I/O expander is far too slow for the bit-banged bus.
+        cv.Required(CONF_DATA_PIN): pins.internal_gpio_output_pin_schema,
+        cv.Required(CONF_CLOCK_PIN): pins.internal_gpio_output_pin_schema,
         # These are the real LED currents: the defaults are deliberately low, set the value your LEDs are rated for.
         cv.Optional(CONF_RGB_CURRENT, default=9.0): rgb_current,
         cv.Optional(CONF_CW_CURRENT, default=10.0): cw_current,

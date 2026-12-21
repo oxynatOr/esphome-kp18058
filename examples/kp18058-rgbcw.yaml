@@ -13,8 +13,8 @@ kp18058:
   - id: driver1
     data_pin: P8
     clock_pin: P7
-    rgb_current: 22.5  # mA, 1.5-48 in steps of 1.5 (OUT1-3): use what your LEDs are rated for
-    cw_current: 75     # mA, 0-77.5 in steps of 2.5 (OUT4-5): use what your LEDs are rated for
+    rgb_current: 9     # mA, 1.5-48 in steps of 1.5 (OUT1-3): low on purpose, raise it only to what your LEDs are rated for
+    cw_current: 10     # mA, 0-77.5 in steps of 2.5 (OUT4-5): low on purpose, raise it only to what your LEDs are rated for
     rgb_dimming: chop  # analog | chop
     chop_frequency: 500hz
 
