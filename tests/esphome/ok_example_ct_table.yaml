@@ -1,0 +1,10 @@
+# examples/rgbw-ct-table.yaml as it is, on the board it is written for
+esphome:
+  name: example-ct-table
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+logger:
+packages:
+  example: !include ../examples/rgbw-ct-table.yaml

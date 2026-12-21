@@ -1,0 +1,8 @@
+# examples/kp18058-rgbcw.yaml as it is, on the board it is written for
+esphome:
+  name: example-rgbcw
+bk72xx:
+  board: cb2l
+logger:
+packages:
+  example: !include ../examples/kp18058-rgbcw.yaml
