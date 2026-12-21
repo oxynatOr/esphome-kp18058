@@ -21,7 +21,7 @@ temperature slider covers exactly the table.
 
 ```yaml
 external_components:
-  - source: github://oxynatOr/esphome-kp18058
+  - source: github://oxynatOr/esphome-kp18058@v0.2.0
     components: [kp18058, rgbw_ct_table]
 
 light:
@@ -48,4 +48,5 @@ light:
 - With an 8-bit or 10-bit driver and a strong gamma, the lowest brightness steps round to zero. The stock firmware this was written for uses
   a linear brightness, so `gamma_correct: 1.0` is the matching setting.
 - Not implemented on purpose: an RGB colour on top of a colour temperature (ESPHome mode `RGB_COLOR_TEMPERATURE`).
-- Verified: the configuration validates and compiles with ESPHome 2026.10.0-dev for an ESP32-C3. The behaviour on a real lamp is not verified yet.
+- Verified: the configuration validates and compiles with ESPHome 2026.12.0 for an ESP32-C3. An earlier build ran on a real
+  Shelly Multicolor Bulb E27 Gen3 (October 2026); the current version is not re-tested there, and the colours were not compared with the stock firmware.

@@ -41,7 +41,9 @@ class KP18058Component : public Component {
   void setup() override;
   void loop() override;
   void dump_config() override;
-  float get_setup_priority() const override { return setup_priority::IO; }
+  /// After the lights (HARDWARE - 1): the main loop runs in setup priority order, so the first frame after a
+  /// reboot already carries the restored light state instead of a short standby frame before it.
+  float get_setup_priority() const override { return setup_priority::DATA; }
 
   void set_pins(GPIOPin *data, GPIOPin *clock) {
     this->data_pin_ = data;
@@ -52,6 +54,8 @@ class KP18058Component : public Component {
   void set_rgb_dimming(RGBDimming v) { this->rgb_dimming_ = v; }
   void set_ignore_ack(bool v) { this->ignore_ack_ = v; }
   void set_chop_frequency(ChopFrequency v) { this->chop_frequency_ = v; }
+  /// 0 = only send on changes; otherwise the current state is sent again every interval (ms).
+  void set_refresh_interval(uint32_t ms) { this->refresh_interval_ = ms; }
 
   /// Store a 10 bit value (0-1023); the frame is sent once from loop().
   void set_channel_value(uint8_t channel, uint16_t value);
@@ -61,6 +65,7 @@ class KP18058Component : public Component {
   void clock_(bool level);
   void data_out_(bool level);
   bool data_in_();
+  bool data_released_();
   bool bus_reset_();
   void bus_start_();
   void bus_stop_();
@@ -81,6 +86,7 @@ class KP18058Component : public Component {
   bool data_is_input_{false};
   bool failed_{false};
   uint32_t last_attempt_{0};
+  uint32_t refresh_interval_{0};
 };
 
 }  // namespace kp18058

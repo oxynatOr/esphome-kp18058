@@ -1,24 +1,25 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 oxynatOr
 
-# Beispiel: Tuya RGBCW-Lampe (CB2L / BK7231N), übliche Pins: CLK=P7, DAT=P8
+# Example snippet: Tuya RGBCW bulb (CB2L / BK7231N), usual pins: CLK=P7, DAT=P8.
+# Add your own esphome:, board (bk72xx:), logger: and Wi-Fi sections.
 external_components:
   - source:
       type: local
       path: ../components
 
-# Ein Eintrag pro Chip - ein zweiter KP18058/KP18068 braucht nur eigene id + Pins.
+# One entry per chip - a second KP18058/KP18068 only needs its own id and pins.
 kp18058:
   - id: driver1
     data_pin: P8
     clock_pin: P7
-    rgb_current: 22.5  # mA, 1.5-48 in 1.5er-Schritten (OUT1-3)
-    cw_current: 75     # mA, 0-77.5 in 2.5er-Schritten (OUT4-5)
+    rgb_current: 9     # mA, 1.5-48 in steps of 1.5 (OUT1-3): low on purpose, raise it only to what your LEDs are rated for
+    cw_current: 10     # mA, 0-77.5 in steps of 2.5 (OUT4-5): low on purpose, raise it only to what your LEDs are rated for
     rgb_dimming: chop  # analog | chop
     chop_frequency: 500hz
 
 output:
-  # Kanalreihenfolge ist je Lampe verschieden - ggf. anpassen
+  # The channel order differs from bulb to bulb - adjust if needed
   - platform: kp18058
     kp18058_id: driver1
     id: out_r

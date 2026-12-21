@@ -7,6 +7,8 @@ from esphome import pins
 from esphome.const import CONF_CLOCK_PIN, CONF_DATA_PIN, CONF_ID
 
 CODEOWNERS = ["@oxynatOr"]
+# kp18058.h includes output/float_output.h, so the hub needs the output component even without outputs.
+AUTO_LOAD = ["output"]
 # Every KP18058/KP18068 gets its own 2-wire bus, so several chips = several entries.
 MULTI_CONF = True
 
@@ -15,6 +17,7 @@ CONF_CW_CURRENT = "cw_current"
 CONF_RGB_DIMMING = "rgb_dimming"
 CONF_CHOP_FREQUENCY = "chop_frequency"
 CONF_IGNORE_ACK = "ignore_ack"
+CONF_REFRESH_INTERVAL = "refresh_interval"
 
 kp18058_ns = cg.esphome_ns.namespace("kp18058")
 KP18058Component = kp18058_ns.class_("KP18058Component", cg.Component)
@@ -32,6 +35,13 @@ CHOP_FREQUENCY = {
     "500hz": ChopFrequency.CHOP_FREQ_500HZ,
 }
 
+
+def _refresh_interval(value):
+    """0s turns the refresh off; very short intervals would send a frame in (almost) every loop."""
+    value = cv.positive_time_period_milliseconds(value)
+    if 0 < value.total_milliseconds < 100:
+        raise cv.Invalid("refresh_interval must be 0s (off) or at least 100ms")
+    return value
 
 
 def _current(step, offset, lo, hi):
@@ -56,12 +66,15 @@ cw_current = _current(2.5, 0.0, 0.0, 77.5)
 CONFIG_SCHEMA = cv.Schema(
     {
         cv.GenerateID(): cv.declare_id(KP18058Component),
-        cv.Required(CONF_DATA_PIN): pins.gpio_output_pin_schema,
-        cv.Required(CONF_CLOCK_PIN): pins.gpio_output_pin_schema,
-        cv.Optional(CONF_RGB_CURRENT, default=22.5): rgb_current,
-        cv.Optional(CONF_CW_CURRENT, default=75.0): cw_current,
+        # Internal pins only: an I/O expander is far too slow for the bit-banged bus.
+        cv.Required(CONF_DATA_PIN): pins.internal_gpio_output_pin_schema,
+        cv.Required(CONF_CLOCK_PIN): pins.internal_gpio_output_pin_schema,
+        # These are the real LED currents: the defaults are deliberately low, set the value your LEDs are rated for.
+        cv.Optional(CONF_RGB_CURRENT, default=9.0): rgb_current,
+        cv.Optional(CONF_CW_CURRENT, default=10.0): cw_current,
         cv.Optional(CONF_RGB_DIMMING, default="chop"): cv.enum(RGB_DIMMING, lower=True),
         cv.Optional(CONF_IGNORE_ACK, default=False): cv.boolean,
+        cv.Optional(CONF_REFRESH_INTERVAL, default="0s"): _refresh_interval,
         cv.Optional(CONF_CHOP_FREQUENCY, default="500hz"): cv.enum(
             CHOP_FREQUENCY, lower=True
         ),
@@ -81,3 +94,4 @@ async def to_code(config):
     cg.add(var.set_rgb_dimming(config[CONF_RGB_DIMMING]))
     cg.add(var.set_ignore_ack(config[CONF_IGNORE_ACK]))
     cg.add(var.set_chop_frequency(config[CONF_CHOP_FREQUENCY]))
+    cg.add(var.set_refresh_interval(config[CONF_REFRESH_INTERVAL]))

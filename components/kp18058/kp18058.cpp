@@ -5,6 +5,9 @@
 #include "esphome/core/log.h"
 #include "esphome/core/hal.h"
 
+#include <cinttypes>
+#include <cmath>
+
 namespace esphome {
 namespace kp18058 {
 
@@ -47,6 +50,13 @@ void KP18058Component::setup() {
   this->data_is_input_ = false;
   this->bus_ready_ = this->bus_reset_();
   this->dirty_ = true;
+  if (this->refresh_interval_ > 0) {
+    // Send the state again from time to time, so a frame the chip missed or a glitch on the bus is corrected.
+    this->set_interval("refresh", this->refresh_interval_, [this]() {
+      this->dirty_ = true;
+      this->enable_loop();
+    });
+  }
 }
 
 void KP18058Component::dump_config() {
@@ -57,6 +67,7 @@ void KP18058Component::dump_config() {
   ESP_LOGCONFIG(TAG, "  CW current: %.1f mA", this->cw_current_ * 2.5f);
   ESP_LOGCONFIG(TAG, "  RGB dimming: %s", this->rgb_dimming_ == RGB_DIMMING_CHOP ? "chop" : "analog");
   ESP_LOGCONFIG(TAG, "  Ignore ACK: %s", YESNO(this->ignore_ack_));
+  ESP_LOGCONFIG(TAG, "  Refresh interval: %" PRIu32 " ms", this->refresh_interval_);
   ESP_LOGCONFIG(TAG, "  Bus: %s", this->bus_ready_ ? "ok" : "FAILED");
 }
 
@@ -110,8 +121,7 @@ bool KP18058Component::send_frame_() {
   f[2] = (this->chop_frequency_ << 6) | ((this->rgb_current_ & 0x1F) << 1);
   // Byte 3: [7] chop dimming OUT1-3, [6] RC filter off, [5:1] OUT4-5 current
   f[3] = ((this->rgb_dimming_ == RGB_DIMMING_CHOP ? 1 : 0) << 7) | (1 << 6) | ((this->cw_current_ & 0x1F) << 1);
-  if (all_zero)
-    f[2] = 1 << 1;  // minimal current in standby
+  // Standby only changes the mode bits and the (zero) values, like the Espressif lightbulb_driver does.
   // Bytes 4-13: per channel upper 5 bits, then lower 5 bits of the 10 bit value
   for (uint8_t i = 0; i < NUM_CHANNELS; i++) {
     f[4 + i * 2] = ((this->values_[i] >> 5) & 0x1F) << 1;
@@ -126,6 +136,11 @@ bool KP18058Component::send_frame_() {
     ok = this->bus_write_byte_(f[i]);
     if (!ok)
       ESP_LOGW(TAG, "No ACK for byte %u (0x%02X)", i, f[i]);
+  }
+  // A line that is stuck low looks like an ACK on every byte. The chip must release SDA after the last ACK.
+  if (ok && !this->data_released_()) {
+    ESP_LOGW(TAG, "SDA stays low after the last ACK (stuck low?)");
+    ok = false;
   }
   this->bus_stop_();
   return ok;
@@ -151,6 +166,16 @@ bool KP18058Component::data_in_() {
     this->data_is_input_ = true;
   }
   return this->data_pin_->digital_read();
+}
+
+bool KP18058Component::data_released_() {
+  // Called with SCL low and SDA still an input after the ACK, so waiting here cannot create a start or stop condition.
+  for (uint8_t i = 0; i < 10; i++) {
+    if (this->data_in_())
+      return true;
+    delayMicroseconds(HALF_BIT_US);  // the pull-up may need a moment
+  }
+  return this->data_in_();
 }
 
 bool KP18058Component::bus_reset_() {
@@ -197,9 +222,13 @@ bool KP18058Component::bus_write_byte_(uint8_t value) {
     this->clock_(true);
     delayMicroseconds(HALF_BIT_US);
     this->clock_(false);
+    // Release SDA right at the falling edge of the 8th clock, so we never drive it
+    // high against the chip's ACK.
+    if (mask == 0x01)
+      this->data_in_();
     delayMicroseconds(HALF_BIT_US / 2 + 1);
   }
-  // 9th clock: the chip pulls SDA low as ACK
+  // 9th clock: the chip pulls SDA low as ACK (SDA is already an input)
   this->data_in_();
   delayMicroseconds(HALF_BIT_US / 2 + 1);
   this->clock_(true);

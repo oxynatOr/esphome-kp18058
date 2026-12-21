@@ -1,0 +1,31 @@
+esphome:
+  name: t
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+logger:
+external_components:
+  - source:
+      type: local
+      path: /work/components
+kp18058:
+  data_pin: GPIO4
+  clock_pin: GPIO5
+output:
+  - {platform: kp18058, id: r, channel: 3}
+  - {platform: kp18058, id: g, channel: 1}
+  - {platform: kp18058, id: b, channel: 2}
+  - {platform: kp18058, id: c, channel: 4}
+  - {platform: kp18058, id: w, channel: 5}
+light:
+  - platform: rgbww
+    name: L
+    red: r
+    green: g
+    blue: b
+    cold_white: c
+    warm_white: w
+    cold_white_color_temperature: 6500 K
+    warm_white_color_temperature: 2700 K
+    color_interlock: true

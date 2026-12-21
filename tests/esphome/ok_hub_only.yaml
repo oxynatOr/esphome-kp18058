@@ -1,0 +1,14 @@
+esphome:
+  name: t
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+logger:
+external_components:
+  - source:
+      type: local
+      path: /work/components
+kp18058:
+  data_pin: GPIO4
+  clock_pin: GPIO5

@@ -36,7 +36,7 @@ def _final_validate(config):
     ]
     if len(users) > 1:
         raise cv.Invalid(
-            f"Channel {config[CONF_CHANNEL]} of '{parent}' is used by more than one output"
+            f"Channel {config[CONF_CHANNEL]} of kp18058 '{parent}' is used by more than one output"
         )
 
 
