@@ -241,6 +241,14 @@ int main() {
     esphome::g_now_us += 2100000; r.comp.loop();
     CHECK(!r.comp.warning && !sim.xfers.empty() && sim.xfers.back().size() == 14, "recovers once the short is gone");
   }
+  printf("== 11. analog dimming: chop frequency bits stay 0, whatever is configured\n");
+  for (auto freq : {kp18058::CHOP_FREQ_4KHZ, kp18058::CHOP_FREQ_500HZ}) {
+    sim = Sim(); Rig r; r.comp.set_rgb_dimming(kp18058::RGB_DIMMING_ANALOG); r.comp.set_chop_frequency(freq);
+    r.comp.setup(); sim.xfers.clear();
+    uint16_t v[5] = {100, 0, 0, 0, 0};
+    r.comp.set_channel_value(0, 100); r.comp.loop();
+    CHECK(sim.xfers.size() == 1 && sim.xfers[0] == ref_frame(v, 5, 11, false, freq, false), "freq %d", (int)freq);
+  }
   printf("\n%s (%d failed checks)\n", fails ? "FAILED" : "ALL OK", fails);
   return fails ? 1 : 0;
 }

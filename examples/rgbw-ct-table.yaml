@@ -5,8 +5,8 @@
 # RGB + colour temperature light on the five outputs of a KP18058/KP18068 driver.
 # The pins, currents and the table are those of the Shelly Multicolor Bulb E27 Gen3 (ESP32-C3, driver KP18068 on GPIO4/GPIO5);
 # the table is the one its stock firmware uses (10-bit levels, OUT1 = blue, OUT2 = red, OUT3 = green, OUT4 = OUT5 = white).
-# Use your own pins, currents and, ideally, your own table. A complete working config for that bulb is in
-# https://github.com/oxynatOr/ShellyOTA (configs/shelly-rgbcct-bulb-g3).
+# Use your own pins, currents and, ideally, your own table. A complete config for that bulb (multicolor-bulb) is in
+# https://github.com/oxynatOr/esphome-configs.
 external_components:
   - source:
       type: local

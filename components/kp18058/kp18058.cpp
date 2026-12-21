@@ -117,8 +117,9 @@ bool KP18058Component::send_frame_() {
   f[0] = (1 << 7) | ((all_zero ? MODE_STANDBY : MODE_RGBCW) << 5);
   // Byte 1: line compensation disabled
   f[1] = 0;
-  // Byte 2: [7:6] chop frequency, [5:1] OUT1-3 current
-  f[2] = (this->chop_frequency_ << 6) | ((this->rgb_current_ & 0x1F) << 1);
+  // Byte 2: [7:6] chop frequency (0 with analog dimming, like the Espressif driver), [5:1] OUT1-3 current
+  const uint8_t chop_frequency = this->rgb_dimming_ == RGB_DIMMING_CHOP ? this->chop_frequency_ : 0;
+  f[2] = (chop_frequency << 6) | ((this->rgb_current_ & 0x1F) << 1);
   // Byte 3: [7] chop dimming OUT1-3, [6] RC filter off, [5:1] OUT4-5 current
   f[3] = ((this->rgb_dimming_ == RGB_DIMMING_CHOP ? 1 : 0) << 7) | (1 << 6) | ((this->cw_current_ & 0x1F) << 1);
   // Standby only changes the mode bits and the (zero) values, like the Espressif lightbulb_driver does.

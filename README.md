@@ -30,7 +30,8 @@ of the lamp's stock firmware). It works with any `FloatOutput`s.
 > **Status:** early release. The protocol was cross-checked against the
 > OpenBeken driver, the [ESPHome PR #7685](https://github.com/esphome/esphome/pull/7685)
 > and the [Espressif lightbulb_driver](https://github.com/espressif/esp-iot-solution/blob/master/components/led/lightbulb_driver/drivers/kp18058/kp18058.c).
-> The configuration validates and compiles with ESPHome 2026.12.0 (ESP32-C3),
+> The configuration validates and compiles with ESPHome 2026.12.0 (ESP32-C3
+> and BK7231N),
 > the bus logic is covered by a host test with a simulated chip (see
 > [Development](#development)). An earlier build drove the light of a real
 > Shelly Multicolor Bulb E27 Gen3 (KP18068) in October 2026; the **current
@@ -120,7 +121,8 @@ kp18058:
 - **rgb_dimming** (*Optional*, default `chop`): Dimming method of OUT1–3.
   `analog` changes the current amplitude, `chop` changes the duty cycle.
 - **chop_frequency** (*Optional*, default `500hz`): Chop frequency for
-  `rgb_dimming: chop`. One of `4khz`, `2khz`, `1khz`, `500hz`.
+  `rgb_dimming: chop`. One of `4khz`, `2khz`, `1khz`, `500hz`. Ignored with
+  `rgb_dimming: analog`.
 - **ignore_ack** (*Optional*, default `false`): Do not treat a missing ACK as an
   error. Only meant for debugging, e.g. to check whether the chip reacts even
   though it does not acknowledge.
@@ -244,14 +246,20 @@ Development
 mounted read-only, the ESPHome toolchains are kept in the named volume
 `esphome-cache`, so repeated runs are fast. It
 
-1. builds and runs [`tests/host/test.cpp`](tests/host/test.cpp): the real
+1. `host`: builds and runs [`tests/host/`](tests/host/): the real
    `kp18058.cpp` against a simulated chip on the bit-banged bus (frame content
    vs. the Espressif reference, parity, ACK/NACK, retry, back-off, stuck bus,
-   standby, refresh),
-2. runs `esphome config` on [`tests/esphome/`](tests/esphome/) (`ok_*` must
-   validate, `fail_*` must fail with the message in their `# expect:` line),
-3. compiles the full example and a hub without outputs (skip with
-   `-SkipCompile` / `SKIP_COMPILE=1`).
+   standby, refresh), and the colour temperature table of `rgbw_ct_table`,
+2. `config`: runs `esphome config` on [`tests/esphome/`](tests/esphome/) (`ok_*`
+   must validate, `fail_*` must fail with the message in their `# expect:`
+   line). The files of [`examples/`](examples/) are included as they are,
+3. `esp32`: compiles the `rgbw_ct_table` example and a hub without outputs for
+   the ESP32-C3,
+4. `bk72xx`: compiles the Tuya example for the BK7231N (CB2L).
+
+Name one or more parts to run only those, for example
+`docker/check.sh host config`. GitHub Actions runs all four on every pull
+request.
 
 The simulated chip answers 1 µs after the falling edge of the 8th clock; real
 timing with a powered chip is not covered.
